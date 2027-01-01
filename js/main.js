@@ -171,64 +171,6 @@ document.addEventListener('DOMContentLoaded', function() {
     // Google Ads コンバージョントラッキング
     // ========================================
     
-    // 1. 見積フォームCTAクリック計測（主要コンバージョン）
-    const quoteButtons = document.querySelectorAll('a[href*="medialphaplus.myshopify.com/pages"], a[href*="お見積もり"]');
-    
-    quoteButtons.forEach(button => {
-        button.addEventListener('click', function(e) {
-            // Google Ads コンバージョン送信（申し込みコンバージョン）
-            if (typeof gtag !== 'undefined') {
-                gtag('event', 'conversion', {
-                    'send_to': 'AW-16540234234/MhdjCJmNsZUcEPrj_849'
-                });
-                
-                console.log('✅ 見積フォームCTAクリック - コンバージョン計測完了');
-            } else {
-                console.warn('⚠️ gtag関数が読み込まれていません');
-            }
-            
-            // Google Analytics イベント送信（オプション）
-            if (typeof gtag !== 'undefined') {
-                gtag('event', 'click_quote_button', {
-                    'event_category': 'CTA',
-                    'event_label': 'Quote Form Click',
-                    'value': 1
-                });
-            }
-        });
-    });
-    
-    // 2. 電話CTAクリック計測（主要コンバージョン）
-    const phoneLinks = document.querySelectorAll('a[href^="tel:"]');
-    
-    phoneLinks.forEach(link => {
-        link.addEventListener('click', function() {
-            const phoneNumber = this.getAttribute('href').replace('tel:', '');
-            
-            // Google Ads コンバージョン送信
-            if (typeof gtag !== 'undefined') {
-                gtag('event', 'conversion', {
-                    'send_to': 'AW-16540234234/YYYYY-YYYYY', // ← Google Adsで取得した電話用コンバージョンラベルに置き換えてください
-                    'value': 8000.0,
-                    'currency': 'JPY'
-                });
-                
-                console.log('✅ 電話CTAクリック - コンバージョン計測完了: ' + phoneNumber);
-            } else {
-                console.warn('⚠️ gtag関数が読み込まれていません');
-            }
-            
-            // Google Analytics イベント送信（オプション）
-            if (typeof gtag !== 'undefined') {
-                gtag('event', 'phone_click', {
-                    'event_category': 'Contact',
-                    'event_label': 'Phone Number Click - ' + phoneNumber,
-                    'value': 1
-                });
-            }
-        });
-    });
-    
     // 3. PDFダウンロード計測（マイクロコンバージョン）
     const pdfLinks = document.querySelectorAll('a[href$=".pdf"]');
     
@@ -273,6 +215,31 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // 初回読み込み時のログ
     console.log('🚀 Google Ads コンバージョントラッキング初期化完了');
-    console.log('📊 計測対象: 見積CTA=' + quoteButtons.length + '個, 電話CTA=' + phoneLinks.length + '個, PDF=' + pdfLinks.length + '個');
     
 });
+
+// MAP LP events v1. A link click is not a submitted form.
+(() => {
+  const site = 'gloves';
+  // Only dedicated secondary Google Ads actions may be mapped here.
+  const secondaryLabels = {};
+  document.addEventListener('click', event => {
+    const link = event.target.closest?.('a[href]');
+    if (!link) return;
+    const url = new URL(link.href);
+    let action;
+    if (url.protocol === 'tel:') action = 'phone_click';
+    else if (url.protocol !== 'https:') return;
+    else if (url.hostname === 'lin.ee') action = 'line_click';
+    else if (url.hostname === 'medialphaplus.myshopify.com') {
+      if (url.pathname.startsWith('/pages/')) action = site === 'recruit' ? 'apply_open' : 'quote_open';
+      if (url.pathname.startsWith('/products/')) action = 'product_open';
+    }
+    if (!action || typeof window.gtag !== 'function') return;
+    window.gtag('event', 'map_' + site + '_' + action, {lp_site: site, lp_action: action});
+    const label = secondaryLabels[action];
+    if (label && /^[a-zA-Z0-9_-]+$/.test(label)) {
+      window.gtag('event', 'conversion', {send_to: 'AW-16540234234/' + label});
+    }
+  }, true);
+})();
